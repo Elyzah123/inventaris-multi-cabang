@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventaris PD Putra Abadi 2</title>
+<style>
+  :root { --bg:#f3f5f7; --card:#fff; --ink:#1c2733; --mut:#66737f; --pri:#1f6feb; --ok:#1a7f37; --bad:#cf222e; --line:#d8dee4; --head:#14233a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:var(--head); color:#fff; padding:12px 20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
+  header h1 { font-size:16px; margin:0; }
+  header small { color:#aab7c4; display:block; }
+  .badge { display:inline-block; padding:2px 10px; border-radius:99px; font-size:12px; font-weight:600; }
+  .on { background:#dafbe1; color:var(--ok); } .off { background:#ffebe9; color:var(--bad); } .warn { background:#fff8c5; color:#7d4e00; }
+  main { max-width:1000px; margin:16px auto; padding:0 16px; display:grid; gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px 16px; }
+  .card h2 { font-size:14px; margin:0 0 10px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:end; }
+  label { display:grid; gap:2px; font-size:12px; color:var(--mut); }
+  input, select { padding:7px 9px; border:1px solid var(--line); border-radius:6px; font:inherit; min-width:110px; }
+  button { padding:8px 14px; border:0; border-radius:6px; background:var(--pri); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
+  button.sec { background:#e6ebf0; color:var(--ink); }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); }
+  th { font-size:12px; color:var(--mut); font-weight:600; }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  #pesan { position:sticky; top:0; z-index:5; padding:10px 14px; border-radius:8px; display:none; font-weight:600; }
+  #pesan.ok { display:block; background:#dafbe1; color:var(--ok); } #pesan.err { display:block; background:#ffebe9; color:var(--bad); }
+  .grid2 { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:14px; }
+  .hidden { display:none !important; }
+  .mut { color:var(--mut); }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Toko Bangunan PD Putra Abadi 2</h1><small id="node">memuat...</small></div>
+  <div><span id="peer" class="badge warn">cek node lain...</span> <span id="outbox" class="badge warn hidden"></span></div>
+</header>
+
+<main>
+  <div id="pesan"></div>
+
+  <section class="card" id="boxLogin">
+    <h2>Login</h2>
+    <form class="row" onsubmit="return doLogin(event)">
+      <label>Username<input id="lu" autocomplete="username" required></label>
+      <label>Password<input id="lp" type="password" autocomplete="current-password" required></label>
+      <button>Masuk</button>
+    </form>
+    <p class="mut">Akun contoh: admin / admin123 &middot; kasir1 / kasir123 (Cabang 1) &middot; kasir2 / kasir123 (Cabang 2)</p>
+  </section>
+
+  <div id="app" class="hidden" style="display:grid; gap:14px;">
+    <section class="card row" style="justify-content:space-between; align-items:center;">
+      <div>Masuk sebagai <b id="uNama"></b> <span class="badge on" id="uRole"></span></div>
+      <button class="sec" onclick="logout()">Keluar</button>
+    </section>
+
+    <section class="card">
+      <h2>Stok semua cabang <span class="mut">(cabang lain diambil langsung lewat komunikasi antar node)</span></h2>
+      <table><thead><tr><th>Kode</th><th>Nama barang</th><th class="n">Harga</th><th class="n" id="thA">-</th><th class="n" id="thB">-</th></tr></thead>
+      <tbody id="tbStok"></tbody></table>
+    </section>
+
+    <section class="card">
+      <h2>Penjualan di cabang ini</h2>
+      <form class="row" onsubmit="return doJual(event)">
+        <label>Barang<select class="selBarang" id="jKode"></select></label>
+        <label>Jumlah<input id="jJml" type="number" min="1" value="1" required></label>
+        <button>Jual</button>
+      </form>
+    </section>
+
+    <div id="adminBox" class="grid2 hidden">
+      <section class="card">
+        <h2>Admin: tambah / ubah barang <span class="mut">(direplikasi ke semua cabang)</span></h2>
+        <form class="row" onsubmit="return doBarang(event)">
+          <label>Kode<input id="bKode" required placeholder="BRG009"></label>
+          <label>Nama<input id="bNama" required></label>
+          <label>Satuan<input id="bSatuan" required placeholder="sak"></label>
+          <label>Harga<input id="bHarga" type="number" min="1" required></label>
+          <button>Simpan</button>
+        </form>
+      </section>
+      <section class="card">
+        <h2>Admin: tambah stok cabang ini</h2>
+        <form class="row" onsubmit="return doStok(event)">
+          <label>Barang<select class="selBarang" id="sKode"></select></label>
+          <label>Jumlah<input id="sJml" type="number" min="1" value="10" required></label>
+          <button>Tambah</button>
+        </form>
+      </section>
+      <section class="card">
+        <h2>Admin: transfer stok ke cabang lain</h2>
+        <form class="row" onsubmit="return doTransfer(event)">
+          <label>Barang<select class="selBarang" id="tKode"></select></label>
+          <label>Jumlah<input id="tJml" type="number" min="1" value="5" required></label>
+          <button>Transfer</button>
+        </form>
+      </section>
+      <section class="card">
+        <h2>Admin: tambah user <span class="mut">(direplikasi)</span></h2>
+        <form class="row" onsubmit="return doUser(event)">
+          <label>Username<input id="nU" required></label>
+          <label>Password<input id="nP" type="password" minlength="6" required></label>
+          <label>Role<select id="nR"><option>kasir</option><option>admin</option></select></label>
+          <label>Cabang<select id="nC"><option value="1">1</option><option value="2">2</option></select></label>
+          <button>Tambah</button>
+        </form>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Transaksi cabang ini <span class="mut">(50 terakhir, data fragmen lokal)</span></h2>
+      <table><thead><tr><th>Waktu</th><th>Ref</th><th>Kode</th><th>Jenis</th><th class="n">Jumlah</th><th>Status</th><th>User</th></tr></thead>
+      <tbody id="tbTrx"></tbody></table>
+    </section>
+  </div>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rp = n => "Rp " + Number(n).toLocaleString("id-ID");
+let token = sessionStorage.getItem("token");
+let user = JSON.parse(sessionStorage.getItem("user") || "null");
+let nodeInfo = null, timer = null;
+
+async function api(path, method = "GET", body) {
+  const r = await fetch(path, {
+    method,
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  let data = {}; try { data = await r.json(); } catch (e) {}
+  if (r.status === 401 && token) logout(true);
+  return { ok: r.ok, status: r.status, data };
+}
+
+function pesan(teks, ok = true) {
+  const el = $("#pesan"); el.textContent = teks; el.className = ok ? "ok" : "err";
+  clearTimeout(pesan.t); pesan.t = setTimeout(() => el.className = "", 6000);
+}
+
+async function refreshStatus() {
+  const { ok, data } = await api("/status");
+  if (!ok) return;
+  nodeInfo = data;
+  $("#node").textContent = `Node: ${data.nama} (port ${location.port || 80}) · node lain: ${data.peer.nama}`;
+  const p = $("#peer");
+  p.textContent = `${data.peer.nama}: ${data.peer.online ? "online" : "OFFLINE"}`;
+  p.className = "badge " + (data.peer.online ? "on" : "off");
+  const o = $("#outbox");
+  o.classList.toggle("hidden", data.outbox_pending === 0);
+  o.textContent = `${data.outbox_pending} replikasi tertunda`; o.className = "badge warn";
+}
+
+async function doLogin(e) {
+  e.preventDefault();
+  const r = await api("/login", "POST", { username: $("#lu").value, password: $("#lp").value });
+  if (!r.ok) { pesan(r.data.error || "Login gagal", false); return false; }
+  token = r.data.token; user = r.data.user;
+  sessionStorage.setItem("token", token); sessionStorage.setItem("user", JSON.stringify(user));
+  pesan(`Login berhasil di ${r.data.node}`); showApp(); return false;
+}
+
+function logout(expired) {
+  token = null; user = null; sessionStorage.clear();
+  $("#app").classList.add("hidden"); $("#boxLogin").classList.remove("hidden");
+  if (expired) pesan("Sesi habis, silakan login lagi", false);
+}
+
+function showApp() {
+  if (!token) return;
+  $("#boxLogin").classList.add("hidden"); $("#app").classList.remove("hidden");
+  $("#uNama").textContent = user.u; $("#uRole").textContent = user.role + (user.cabang ? ` · Cabang ${user.cabang}` : "");
+  $("#adminBox").classList.toggle("hidden", user.role !== "admin");
+  muatSemua();
+}
+
+async function muatSemua() { await Promise.all([muatStok(), muatTrx()]); }
+
+async function muatStok() {
+  const r = await api("/stok/semua"); if (!r.ok) return;
+  const { lokal, peer } = r.data;
+  $("#thA").textContent = "Stok " + lokal.nama + " (ini)";
+  $("#thB").textContent = "Stok " + peer.nama + (peer.status === "offline" ? " (offline)" : "");
+  const pm = Object.fromEntries(peer.items.map(i => [i.kode, i.jumlah]));
+  $("#tbStok").innerHTML = lokal.items.map(i => `<tr><td>${esc(i.kode)}</td><td>${esc(i.nama)}</td>
+    <td class="n">${rp(i.harga)}</td><td class="n"><b>${i.jumlah}</b> ${esc(i.satuan)}</td>
+    <td class="n">${peer.status === "offline" ? '<span class="mut">tidak terjangkau</span>' : (pm[i.kode] ?? 0) + " " + esc(i.satuan)}</td></tr>`).join("");
+  const opsi = lokal.items.map(i => `<option value="${esc(i.kode)}">${esc(i.kode)} - ${esc(i.nama)}</option>`).join("");
+  document.querySelectorAll(".selBarang").forEach(s => { const v = s.value; s.innerHTML = opsi; if (v) s.value = v; });
+}
+
+async function muatTrx() {
+  const r = await api("/transaksi"); if (!r.ok) return;
+  $("#tbTrx").innerHTML = r.data.items.map(t => `<tr><td>${esc(t.waktu)}</td><td>${esc(t.ref)}</td><td>${esc(t.kode)}</td>
+    <td>${esc(t.jenis)}</td><td class="n">${t.jumlah}</td><td>${esc(t.status)}</td><td>${esc(t.username)}</td></tr>`).join("");
+}
+
+async function aksi(path, body, sukses) {
+  const r = await api(path, "POST", body);
+  if (r.ok) pesan(sukses(r.data)); else pesan(`${r.status}: ${r.data.error || "gagal"}`, false);
+  await muatSemua(); refreshStatus();
+  return false;
+}
+
+const doJual = e => { e.preventDefault(); return aksi("/jual", { kode: $("#jKode").value, jumlah: $("#jJml").value },
+  d => `Terjual ${d.jumlah} ${d.kode} · total ${rp(d.total)} · sisa stok ${d.sisa_stok}`); };
+const doBarang = e => { e.preventDefault(); return aksi("/barang", { kode: $("#bKode").value, nama: $("#bNama").value, satuan: $("#bSatuan").value, harga: $("#bHarga").value },
+  d => `Barang ${d.barang.kode} disimpan · replikasi: ${d.replikasi}`); };
+const doStok = e => { e.preventDefault(); return aksi("/stok/tambah", { kode: $("#sKode").value, jumlah: $("#sJml").value }, () => "Stok ditambahkan"); };
+const doTransfer = e => { e.preventDefault(); return aksi("/transfer", { kode: $("#tKode").value, jumlah: $("#tJml").value }, d => d.pesan); };
+const doUser = e => { e.preventDefault(); return aksi("/users", { username: $("#nU").value, password: $("#nP").value, role: $("#nR").value, cabang_id: Number($("#nC").value) },
+  d => `User ${d.username} dibuat · replikasi: ${d.replikasi}`); };
+
+refreshStatus(); setInterval(refreshStatus, 4000);
+setInterval(() => { if (token) muatStok(); }, 8000);
+showApp();
+</script>
+</body>
+</html>
