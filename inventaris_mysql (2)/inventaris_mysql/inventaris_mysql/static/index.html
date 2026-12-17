@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventaris PD Putra Abadi 2 · v6</title>
+<style>
+  :root { --bg:#f3f5f7; --card:#fff; --ink:#1c2733; --mut:#66737f; --pri:#1f6feb; --ok:#1a7f37; --bad:#cf222e; --line:#d8dee4; --head:#14233a; --acc:#f5b301;
+          --blueprint:#0e2a4d; --grid:rgba(255,255,255,.07); --amber:#f5b301; --amber-dk:#d99a00; }
+  /* warna tema per peran */
+  body.role-admin { --head:#14233a; --acc:#f5b301; --pri:#1f6feb; }
+  body.role-kasir { --head:#14233a; --acc:#ff8a1f; --pri:#1f6feb; --bg:#f2f7f4; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:var(--head); color:#fff; padding:12px 24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:4px solid var(--acc); }
+  .hb { display:flex; align-items:center; gap:12px; }
+  .hlogo { flex:none; border-radius:4px; }
+  header h1 { font-size:18px; margin:0; font-weight:800; letter-spacing:-.2px; }
+  header small { color:#c3cfdb; display:block; }
+  .mode { display:inline-block; vertical-align:middle; margin-left:8px; padding:2px 10px; border-radius:3px; background:var(--acc); color:#1a1a1a; font-size:12px; font-weight:800; }
+  .hr { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  button.out { background:rgba(255,255,255,.16); color:#fff; padding:6px 12px; margin-left:4px; }
+  button.out:hover { background:rgba(255,255,255,.28); }
+  .badge { display:inline-block; padding:2px 10px; border-radius:99px; font-size:12px; font-weight:600; }
+  .on { background:#dafbe1; color:var(--ok); } .off { background:#ffebe9; color:var(--bad); } .warn { background:#fff8c5; color:#7d4e00; }
+  main { max-width:1000px; margin:16px auto; padding:0 16px; display:grid; gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px 16px; }
+  .card h2 { font-size:14px; margin:0 0 10px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:end; }
+  label { display:grid; gap:2px; font-size:12px; color:var(--mut); }
+  input, select { padding:7px 9px; border:1px solid var(--line); border-radius:6px; font:inherit; min-width:110px; }
+  button { padding:8px 14px; border:0; border-radius:6px; background:var(--pri); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); }
+  th { font-size:12px; color:var(--mut); font-weight:600; }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  #pesan { position:sticky; top:0; z-index:5; padding:10px 14px; border-radius:8px; display:none; font-weight:600; }
+  #pesan.ok { display:block; background:#dafbe1; color:var(--ok); } #pesan.err { display:block; background:#ffebe9; color:var(--bad); }
+  .grid2 { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:14px; }
+  .hidden { display:none !important; }
+  .mut { color:var(--mut); }
+
+  /* menu tab setelah login */
+  /* layar penuh setelah login: menu di kiri, isi di kanan */
+  body.role-admin main, body.role-kasir main { max-width:none; margin:0; padding:0; gap:0; }
+  body.role-admin #pesan, body.role-kasir #pesan { border-radius:0; }
+  #app { display:grid; grid-template-columns:240px 1fr; min-height:calc(100vh - 82px); }
+  #tabs { display:flex; flex-direction:column; gap:4px; align-content:start; background:var(--head); padding:16px 12px; }
+  .tab { background:none; color:#c3cfdb; text-align:left; border-radius:6px; padding:13px 14px; border-left:4px solid transparent; font-size:15px; }
+  .tab:hover { background:rgba(255,255,255,.1); color:#fff; }
+  .tab.active { background:rgba(255,255,255,.16); color:#fff; border-left-color:var(--acc); }
+  #content { padding:20px 28px; min-width:0; align-content:start; display:grid; }
+  .panel { display:grid; gap:14px; }
+  /* Kelola: tiap form berupa baris panjang selebar layar (judul di kiri, isian memanjang di kanan) */
+  #p-kelola { gap:0; }
+  #p-kelola .grid2 { grid-template-columns:1fr; gap:0; }
+  #p-kelola .card { display:grid; grid-template-columns:260px 1fr; gap:24px; align-items:center; width:100%;
+                    border:0; border-bottom:1px solid var(--line); border-left:6px solid var(--pri); border-radius:0; padding:22px 24px; background:var(--card); }
+  #p-kelola .card h2 { margin:0; font-size:15px; }
+  #p-kelola .card h2 .mut { display:block; font-weight:400; font-size:12px; margin-top:2px; }
+  #p-kelola .row { flex-wrap:nowrap; align-items:end; width:100%; }
+  #p-kelola .row label { flex:1 1 0; min-width:0; }
+  #p-kelola .row input, #p-kelola .row select { width:100%; min-width:0; padding:10px 12px; font-size:15px; }
+  #p-kelola .row button { flex:none; padding:11px 26px; font-size:15px; }
+  @media (max-width:1100px) { #p-kelola .card { grid-template-columns:1fr; gap:12px; } #p-kelola .row { flex-wrap:wrap; } #p-kelola .row label { flex:1 1 160px; } }
+  @media (max-width:760px) { #app { grid-template-columns:1fr; } #tabs { flex-direction:row; flex-wrap:wrap; padding:8px; } #content { padding:14px 12px; } }
+  body.role-kasir #p-jual .card { border-left:5px solid var(--acc); padding:20px; }
+  body.role-kasir #p-jual input, body.role-kasir #p-jual select { padding:11px 12px; font-size:16px; }
+  body.role-kasir #p-jual button { padding:12px 28px; font-size:16px; }
+
+  /* ================= TAMPILAN LOGIN ================= */
+  body.login-mode {
+    background-color: var(--blueprint);
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+      linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px);
+    background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+    min-height: 100vh; display: flex; flex-direction: column;
+  }
+  body.login-mode header { background: transparent; border-bottom: 0; justify-content: flex-end; }
+  body.login-mode .hb { display: none; }
+  body.login-mode main { flex: 1; width: 100%; max-width: 440px; align-content: center; margin: 0 auto; padding: 0 16px 48px; }
+
+  #boxLogin { border: 0; border-radius: 4px; padding: 0; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.45); }
+  #boxLogin::before { content: ""; display: block; height: 10px; background: repeating-linear-gradient(-45deg, var(--amber) 0 14px, #1a1a1a 14px 28px); }
+  .login-inner { padding: 28px 30px 30px; }
+  .brand { display: flex; gap: 14px; align-items: center; margin-bottom: 22px; }
+  .brand svg { flex: none; }
+  .brand h1 { margin: 0; font-size: 21px; line-height: 1.15; font-weight: 800; letter-spacing: -.3px; color: var(--blueprint); }
+  .brand p { margin: 3px 0 0; font-size: 13px; color: var(--mut); }
+  .login-form { display: grid; gap: 16px; }
+  .login-form label { font-size: 13px; font-weight: 600; color: #34465c; gap: 6px; }
+  .field { position: relative; }
+  .field > svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #8a98a8; pointer-events: none; }
+  .field input { width: 100%; padding: 12px 12px 12px 40px; font-size: 15px; font-weight: 400; border: 1.5px solid #cfd8e3; border-radius: 4px; background: #f7f9fc; color: var(--ink); transition: border-color .15s, box-shadow .15s, background .15s; }
+  .field input:focus { outline: none; border-color: var(--blueprint); background: #fff; box-shadow: 0 0 0 3px rgba(245,179,1,.45); }
+  .field input.pw { padding-right: 46px; }
+  .field:focus-within > svg { color: var(--blueprint); }
+  button.eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); background: none; color: #6b7a8c; padding: 8px; border-radius: 4px; line-height: 0; }
+  button.eye:hover { color: var(--blueprint); background: #eaf0f7; }
+  button.eye:focus-visible, button.masuk:focus-visible, .tab:focus-visible { outline: 3px solid var(--blueprint); outline-offset: 2px; }
+  button.masuk { width: 100%; margin-top: 4px; padding: 13px 16px; font-size: 15px; font-weight: 800; background: var(--amber); color: #1a1a1a; border-radius: 4px; letter-spacing: .2px; box-shadow: 0 3px 0 var(--amber-dk); transition: transform .08s, box-shadow .08s, background .15s; }
+  button.masuk:hover { background: #ffc61a; }
+  button.masuk:active { transform: translateY(3px); box-shadow: 0 0 0 var(--amber-dk); }
+  .login-foot { margin: 18px 0 0; padding-top: 14px; border-top: 1px dashed #cfd8e3; font-size: 12.5px; color: var(--mut); }
+  @media (max-width: 480px) { .login-inner { padding: 22px 20px 24px; } .brand h1 { font-size: 18px; } header h1 { font-size: 15px; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body class="login-mode">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="bata" viewBox="0 0 52 52">
+    <rect width="52" height="52" rx="4" fill="#0e2a4d"/>
+    <g fill="#f5b301">
+      <rect x="7" y="9" width="17" height="9" rx="1"/><rect x="27" y="9" width="18" height="9" rx="1"/>
+      <rect x="7" y="21" width="8" height="9" rx="1"/><rect x="18" y="21" width="17" height="9" rx="1"/><rect x="38" y="21" width="7" height="9" rx="1"/>
+      <rect x="7" y="33" width="17" height="9" rx="1"/><rect x="27" y="33" width="18" height="9" rx="1"/>
+    </g>
+  </symbol>
+</svg>
+
+<header>
+  <div class="hb">
+    <svg class="hlogo" width="42" height="42"><use href="#bata"/></svg>
+    <div>
+      <h1>Toko Bangunan PD Putra Abadi 2 <span class="mode" id="mode"></span></h1>
+      <small id="node">memuat...</small>
+    </div>
+  </div>
+  <div class="hr">
+    <span id="peer" class="badge warn">cek node lain...</span> <span id="outbox" class="badge warn hidden"></span>
+    <span id="userbar" class="hidden">Masuk sebagai <b id="uNama"></b> <span class="badge on" id="uRole"></span>
+      <button class="out" onclick="logout()">Keluar</button></span>
+  </div>
+</header>
+
+<main>
+  <div id="pesan"></div>
+
+  <section class="card" id="boxLogin">
+    <div class="login-inner">
+      <div class="brand">
+        <svg width="52" height="52"><use href="#bata"/></svg>
+        <div>
+          <h1>Toko Bangunan<br>PD Putra Abadi 2</h1>
+          <p>Sistem Inventaris Terdistribusi</p>
+        </div>
+      </div>
+      <form class="login-form" onsubmit="return doLogin(event)">
+        <label>Username
+          <span class="field">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
+            <input id="lu" autocomplete="username" placeholder="Masukkan username" required>
+          </span>
+        </label>
+        <label>Password
+          <span class="field">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            <input id="lp" class="pw" type="password" autocomplete="current-password" placeholder="Masukkan password" required>
+            <button type="button" class="eye" id="eye" aria-label="Tampilkan password" onclick="togglePw()">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </span>
+        </label>
+        <button class="masuk">Masuk</button>
+      </form>
+      <p class="login-foot">Gunakan akun yang diberikan oleh admin cabang.</p>
+    </div>
+  </section>
+
+  <div id="app" class="hidden">
+    <nav id="tabs"></nav>
+    <div id="content">
+
+    <div class="panel hidden" id="p-stok">
+      <section class="card">
+        <h2>Stok semua cabang <span class="mut">(cabang lain diambil langsung lewat komunikasi antar node)</span></h2>
+        <table><thead><tr><th>Kode</th><th>Nama barang</th><th class="n">Harga</th><th class="n" id="thA">-</th><th class="n" id="thB">-</th></tr></thead>
+        <tbody id="tbStok"></tbody></table>
+      </section>
+    </div>
+
+    <div class="panel hidden" id="p-jual">
+      <section class="card">
+        <h2>Penjualan di cabang ini</h2>
+        <form class="row" onsubmit="return doJual(event)">
+          <label>Barang<select class="selBarang" id="jKode"></select></label>
+          <label>Jumlah<input id="jJml" type="number" min="1" value="1" required></label>
+          <button>Jual</button>
+        </form>
+      </section>
+    </div>
+
+    <div class="panel hidden" id="p-kelola">
+      <div class="grid2">
+        <section class="card">
+          <h2>Tambah / ubah barang <span class="mut">(direplikasi ke semua cabang)</span></h2>
+          <form class="row" onsubmit="return doBarang(event)">
+            <label>Kode<input id="bKode" required placeholder="BRG009"></label>
+            <label>Nama<input id="bNama" required></label>
+            <label>Satuan<input id="bSatuan" required placeholder="sak"></label>
+            <label>Harga<input id="bHarga" type="number" min="1" required></label>
+            <button>Simpan</button>
+          </form>
+        </section>
+        <section class="card">
+          <h2>Tambah stok cabang ini</h2>
+          <form class="row" onsubmit="return doStok(event)">
+            <label>Barang<select class="selBarang" id="sKode"></select></label>
+            <label>Jumlah<input id="sJml" type="number" min="1" value="10" required></label>
+            <button>Tambah</button>
+          </form>
+        </section>
+        <section class="card">
+          <h2>Transfer stok ke cabang lain</h2>
+          <form class="row" onsubmit="return doTransfer(event)">
+            <label>Barang<select class="selBarang" id="tKode"></select></label>
+            <label>Jumlah<input id="tJml" type="number" min="1" value="5" required></label>
+            <button>Transfer</button>
+          </form>
+        </section>
+        <section class="card">
+          <h2>Tambah user <span class="mut">(direplikasi)</span></h2>
+          <form class="row" onsubmit="return doUser(event)">
+            <label>Username<input id="nU" required></label>
+            <label>Password<input id="nP" type="password" minlength="6" required></label>
+            <label>Role<select id="nR"><option>kasir</option><option>admin</option></select></label>
+            <label>Cabang<select id="nC"><option value="1">1</option><option value="2">2</option></select></label>
+            <button>Tambah</button>
+          </form>
+        </section>
+      </div>
+    </div>
+
+    <div class="panel hidden" id="p-trx">
+      <section class="card">
+        <h2>Transaksi cabang ini <span class="mut">(50 terakhir, data fragmen lokal)</span></h2>
+        <table><thead><tr><th>Waktu</th><th>Ref</th><th>Kode</th><th>Jenis</th><th class="n">Jumlah</th><th>Status</th><th>User</th></tr></thead>
+        <tbody id="tbTrx"></tbody></table>
+      </section>
+    </div>
+
+    <div class="panel hidden" id="p-trx2">
+      <section class="card">
+        <h2 id="hTrx2">Transaksi cabang lain</h2>
+        <table><thead><tr><th>Waktu</th><th>Ref</th><th>Kode</th><th>Jenis</th><th class="n">Jumlah</th><th>Status</th><th>User</th></tr></thead>
+        <tbody id="tbTrx2"></tbody></table>
+      </section>
+    </div>
+    </div>
+  </div>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rp = n => "Rp " + Number(n).toLocaleString("id-ID");
+let token = sessionStorage.getItem("token");
+let user = JSON.parse(sessionStorage.getItem("user") || "null");
+let nodeInfo = null, timer = null;
+
+// Menu per peran: urutan tab, dan tab pertama menjadi halaman awal
+const TAB_LABEL = { stok: "Stok Semua Cabang", jual: "Penjualan", kelola: "Kelola (Admin)", trx: "Transaksi Cabang", trx2: "Transaksi Cabang Lain" };
+const TAB_ROLE = { kasir: ["jual", "stok", "trx"], admin: ["stok", "kelola", "trx", "trx2"] };
+
+async function api(path, method = "GET", body) {
+  const r = await fetch(path, {
+    method,
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  let data = {}; try { data = await r.json(); } catch (e) {}
+  if (r.status === 401 && token) logout(true);
+  return { ok: r.ok, status: r.status, data };
+}
+
+function pesan(teks, ok = true) {
+  const el = $("#pesan"); el.textContent = teks; el.className = ok ? "ok" : "err";
+  clearTimeout(pesan.t); pesan.t = setTimeout(() => el.className = "", 6000);
+}
+
+async function refreshStatus() {
+  const { ok, data } = await api("/status");
+  if (!ok) return;
+  nodeInfo = data;
+  $("#node").textContent = `Node: ${data.nama} (port ${location.port || 80}) · node lain: ${data.peer.nama}`;
+  const p = $("#peer");
+  p.textContent = `${data.peer.nama}: ${data.peer.online ? "online" : "OFFLINE"}`;
+  p.className = "badge " + (data.peer.online ? "on" : "off");
+  const o = $("#outbox");
+  o.classList.toggle("hidden", data.outbox_pending === 0);
+  o.textContent = `${data.outbox_pending} replikasi tertunda`; o.className = "badge warn";
+  const t = document.querySelector('.tab[data-tab="trx"]');
+  if (t) t.textContent = "Transaksi " + data.nama;
+  const t2 = document.querySelector('.tab[data-tab="trx2"]');
+  if (t2) t2.textContent = "Transaksi " + data.peer.nama;
+}
+
+function togglePw() {
+  const inp = $("#lp"), tampil = inp.type === "password";
+  inp.type = tampil ? "text" : "password";
+  $("#eye").setAttribute("aria-label", tampil ? "Sembunyikan password" : "Tampilkan password");
+}
+
+function pilihTab(id) {
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("hidden", p.id !== "p-" + id));
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === id));
+}
+
+function buatTabs() {
+  const daftar = TAB_ROLE[user.role] || TAB_ROLE.kasir;
+  const label = id => !nodeInfo ? TAB_LABEL[id] : id === "trx" ? "Transaksi " + nodeInfo.nama : id === "trx2" ? "Transaksi " + nodeInfo.peer.nama : TAB_LABEL[id];
+  $("#tabs").innerHTML = daftar.map(id => `<button class="tab" data-tab="${id}" onclick="pilihTab('${id}')">${esc(label(id))}</button>`).join("");
+  pilihTab(daftar[0]);
+}
+
+async function doLogin(e) {
+  e.preventDefault();
+  const r = await api("/login", "POST", { username: $("#lu").value, password: $("#lp").value });
+  if (!r.ok) { pesan(r.data.error || "Login gagal", false); return false; }
+  token = r.data.token; user = r.data.user;
+  sessionStorage.setItem("token", token); sessionStorage.setItem("user", JSON.stringify(user));
+  pesan(`Login berhasil di ${r.data.node}`); showApp(); return false;
+}
+
+function logout(expired) {
+  token = null; user = null; sessionStorage.clear();
+  $("#app").classList.add("hidden"); $("#boxLogin").classList.remove("hidden"); $("#userbar").classList.add("hidden");
+  document.body.classList.remove("role-admin", "role-kasir");
+  document.body.classList.add("login-mode");
+  $("#lp").value = ""; $("#lp").type = "password";
+  if (expired) pesan("Sesi habis, silakan login lagi", false);
+}
+
+function showApp() {
+  if (!token) return;
+  $("#boxLogin").classList.add("hidden"); $("#app").classList.remove("hidden"); $("#userbar").classList.remove("hidden");
+  document.body.classList.remove("login-mode", "role-admin", "role-kasir");
+  document.body.classList.add(user.role === "admin" ? "role-admin" : "role-kasir");
+  $("#mode").textContent = user.role === "admin" ? "Panel Admin" : "Kasir";
+  $("#uNama").textContent = user.u; $("#uRole").textContent = user.role + (user.cabang ? ` · Cabang ${user.cabang}` : "");
+  buatTabs();
+  muatSemua();
+}
+
+async function muatSemua() { await Promise.all([muatStok(), muatTrx(), muatTrx2()]); }
+
+async function muatStok() {
+  const r = await api("/stok/semua"); if (!r.ok) return;
+  const { lokal, peer } = r.data;
+  $("#thA").textContent = "Stok " + lokal.nama + " (ini)";
+  $("#thB").textContent = "Stok " + peer.nama + (peer.status === "offline" ? " (offline)" : "");
+  const pm = Object.fromEntries(peer.items.map(i => [i.kode, i.jumlah]));
+  $("#tbStok").innerHTML = lokal.items.map(i => `<tr><td>${esc(i.kode)}</td><td>${esc(i.nama)}</td>
+    <td class="n">${rp(i.harga)}</td><td class="n"><b>${i.jumlah}</b> ${esc(i.satuan)}</td>
+    <td class="n">${peer.status === "offline" ? '<span class="mut">tidak terjangkau</span>' : (pm[i.kode] ?? 0) + " " + esc(i.satuan)}</td></tr>`).join("");
+  const opsi = lokal.items.map(i => `<option value="${esc(i.kode)}">${esc(i.kode)} - ${esc(i.nama)}</option>`).join("");
+  document.querySelectorAll(".selBarang").forEach(s => { const v = s.value; s.innerHTML = opsi; if (v) s.value = v; });
+}
+
+async function muatTrx() {
+  const r = await api("/transaksi"); if (!r.ok) return;
+  $("#tbTrx").innerHTML = r.data.items.map(t => `<tr><td>${esc(t.waktu)}</td><td>${esc(t.ref)}</td><td>${esc(t.kode)}</td>
+    <td>${esc(t.jenis)}</td><td class="n">${t.jumlah}</td><td>${esc(t.status)}</td><td>${esc(t.username)}</td></tr>`).join("");
+}
+
+async function muatTrx2() {
+  if (!user || user.role !== "admin") return;
+  const r = await api("/transaksi/semua"); if (!r.ok) return;
+  const { peer } = r.data;
+  $("#hTrx2").innerHTML = esc("Transaksi " + peer.nama) + ' <span class="mut">(50 terakhir, diambil langsung lewat komunikasi antar node)</span>';
+  $("#tbTrx2").innerHTML = peer.status === "offline"
+    ? `<tr><td colspan="7" class="mut">${esc(peer.nama)} sedang offline, transaksinya tidak terjangkau.</td></tr>`
+    : peer.items.map(t => `<tr><td>${esc(t.waktu)}</td><td>${esc(t.ref)}</td><td>${esc(t.kode)}</td>
+    <td>${esc(t.jenis)}</td><td class="n">${t.jumlah}</td><td>${esc(t.status)}</td><td>${esc(t.username)}</td></tr>`).join("");
+}
+
+async function aksi(path, body, sukses) {
+  const r = await api(path, "POST", body);
+  if (r.ok) pesan(sukses(r.data)); else pesan(`${r.status}: ${r.data.error || "gagal"}`, false);
+  await muatSemua(); refreshStatus();
+  return false;
+}
+
+const doJual = e => { e.preventDefault(); return aksi("/jual", { kode: $("#jKode").value, jumlah: $("#jJml").value },
+  d => `Terjual ${d.jumlah} ${d.kode} · total ${rp(d.total)} · sisa stok ${d.sisa_stok}`); };
+const doBarang = e => { e.preventDefault(); return aksi("/barang", { kode: $("#bKode").value, nama: $("#bNama").value, satuan: $("#bSatuan").value, harga: $("#bHarga").value },
+  d => `Barang ${d.barang.kode} disimpan · replikasi: ${d.replikasi}`); };
+const doStok = e => { e.preventDefault(); return aksi("/stok/tambah", { kode: $("#sKode").value, jumlah: $("#sJml").value }, () => "Stok ditambahkan"); };
+const doTransfer = e => { e.preventDefault(); return aksi("/transfer", { kode: $("#tKode").value, jumlah: $("#tJml").value }, d => d.pesan); };
+const doUser = e => { e.preventDefault(); return aksi("/users", { username: $("#nU").value, password: $("#nP").value, role: $("#nR").value, cabang_id: Number($("#nC").value) },
+  d => `User ${d.username} dibuat · replikasi: ${d.replikasi}`); };
+
+refreshStatus(); setInterval(refreshStatus, 4000);
+setInterval(() => { if (token) muatStok(); }, 8000);
+showApp();
+</script>
+</body>
+</html>
